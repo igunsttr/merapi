@@ -1,0 +1,9 @@
+{
+  "appId": "id.merapi.watch",
+  "appName": "Merapi Watch",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}

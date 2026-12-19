@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#101a22" />
+    <meta name="description" content="Dashboard pemantauan gempa regional dan aktivitas Gunung Merapi dari sumber resmi." />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <title>Merapi Watch</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">MW</div>
+          <div>
+            <div class="brand-name">MERAPI WATCH</div>
+            <div class="brand-subtitle">Pemantauan gempa dan aktivitas gunung api</div>
+          </div>
+        </div>
+        <div class="top-status"><span class="pulse"></span><span id="connectionLabel">Menyiapkan koneksi</span></div>
+      </header>
+
+      <main>
+        <section class="hero-grid">
+          <div class="hero-copy">
+            <div class="eyebrow">PUSAT PEMANTAUAN REGIONAL · DIY / JAWA TENGAH</div>
+            <h1>Aktivitas Merapi<br /><span>dalam satu pantauan.</span></h1>
+            <p class="hero-note">Menggabungkan katalog gempa BMKG dan USGS, serta kanal laporan resmi MAGMA/Badan Geologi. Bukan pengganti informasi kebencanaan resmi.</p>
+            <div class="hero-actions">
+              <button id="refreshButton" class="button button-primary">⟳ Perbarui data</button>
+              <button id="backgroundButton" class="button button-outline">▶ Aktifkan pemantauan latar belakang</button>
+            </div>
+            <div class="refresh-meta">Pembaruan aplikasi: <strong id="lastUpdated">Belum diperbarui</strong> <span id="refreshCountdown"></span></div>
+          </div>
+          <div class="hero-side">
+            <div class="volcano-glyph" aria-hidden="true">
+              <svg viewBox="0 0 300 190" role="img" aria-label="Ilustrasi gunung berapi">
+                <path d="M9 166 L82 100 L111 115 L155 30 L178 61 L205 110 L227 94 L291 166 Z" fill="#263c48" />
+                <path d="M130 64 L155 30 L178 61 L165 57 L155 69 L145 58 Z" fill="#d8e2df" />
+                <path d="M147 37 C135 25 143 13 151 8 C151 18 166 18 164 32 C162 41 153 44 147 37Z" fill="#e5a85b" opacity=".9" />
+                <path d="M0 166 H300" stroke="#77919a" stroke-width="2" />
+                <path d="M60 166 Q95 149 126 166 M188 166 Q220 146 250 166" stroke="#52717b" stroke-width="3" fill="none" />
+              </svg>
+            </div>
+            <div class="hero-side-label">MERAPI MONITORING AREA</div>
+            <div class="hero-coordinates">7.5407° LS · 110.4457° BT</div>
+          </div>
+        </section>
+
+        <section class="status-strip">
+          <div><span class="strip-label">PUSAT PEMANTAUAN</span><strong>Gunung Merapi</strong></div>
+          <div><span class="strip-label">RADIUS KATALOG</span><strong id="radiusLabel">150 km</strong></div>
+          <div><span class="strip-label">INTERVAL PEMERIKSAAN</span><strong>5 menit*</strong></div>
+          <div><span class="strip-label">ZONA WAKTU</span><strong>WIB (UTC+7)</strong></div>
+        </section>
+
+        <section class="metrics-grid">
+          <article class="metric-card">
+            <div class="metric-top"><span>GEMPA TERDETEKSI</span><span class="metric-icon">⌁</span></div>
+            <div class="metric-number" id="eventCount">—</div>
+            <div class="metric-caption">Katalog USGS dalam radius pantauan, 24 jam</div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span>MAGNITUDO TERBESAR</span><span class="metric-icon">M</span></div>
+            <div class="metric-number" id="maxMagnitude">—</div>
+            <div class="metric-caption" id="maxMagnitudeCaption">Menunggu data gempa</div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span>GEMPA TERDEKAT</span><span class="metric-icon">◎</span></div>
+            <div class="metric-number" id="nearestDistance">—</div>
+            <div class="metric-caption" id="nearestCaption">Jarak episenter ke Merapi</div>
+          </article>
+          <article class="metric-card metric-card-status">
+            <div class="metric-top"><span>STATUS SUMBER DATA</span><span class="metric-icon">●</span></div>
+            <div class="metric-number metric-source" id="sourceHealth">Memuat</div>
+            <div class="metric-caption" id="sourceCaption">Memeriksa koneksi BMKG dan USGS</div>
+          </article>
+        </section>
+
+        <section class="content-grid">
+          <article class="panel map-panel">
+            <div class="panel-heading">
+              <div><div class="section-kicker">PETA SEISMIK REGIONAL</div><h2>Gempa di sekitar Merapi</h2></div>
+              <div class="live-tag"><span class="pulse"></span> KATALOG EKSTERNAL</div>
+            </div>
+            <div id="map" aria-label="Peta gempa di sekitar Gunung Merapi"></div>
+            <div class="map-legend"><span><i class="legend-dot legend-small"></i> M 1,0–2,9</span><span><i class="legend-dot legend-medium"></i> M 3,0–4,9</span><span><i class="legend-dot legend-large"></i> M ≥ 5,0</span><span class="radius-note">Lingkaran = radius pencarian katalog, bukan zona bahaya.</span></div>
+          </article>
+
+          <article class="panel latest-panel">
+            <div class="panel-heading">
+              <div><div class="section-kicker">DATA GEMPA</div><h2>Kejadian terbaru</h2></div>
+              <span class="source-tag">USGS + BMKG</span>
+            </div>
+            <div id="eventList" class="event-list"><div class="empty-state">Mengambil data gempa dari sumber eksternal…</div></div>
+          </article>
+        </section>
+
+        <section class="content-grid lower-grid">
+          <article class="panel activity-panel">
+            <div class="panel-heading">
+              <div><div class="section-kicker">AKTIVITAS VULKANIK</div><h2>Laporan resmi Merapi</h2></div>
+              <span class="official-tag">SUMBER RESMI</span>
+            </div>
+            <p class="panel-description">Status, jumlah kejadian guguran, hembusan, vulkanik, deformasi, dan parameter pengamatan harus merujuk laporan pengamat Badan Geologi. Aplikasi ini tidak menebak status aktivitas.</p>
+            <div class="official-links">
+              <a href="https://magma.esdm.go.id/" target="_blank" rel="noopener">Buka MAGMA Indonesia <span>↗</span></a>
+              <a href="https://geologi.esdm.go.id/" target="_blank" rel="noopener">Badan Geologi <span>↗</span></a>
+              <a href="https://www.bmkg.go.id/data/gempabumi" target="_blank" rel="noopener">Data gempa BMKG <span>↗</span></a>
+            </div>
+            <div class="report-note"><strong>Catatan integritas data</strong><br />Ringkasan laporan berkala tidak sama dengan waveform/seismogram mentah. Belum ada endpoint API publik waveform Merapi yang dapat dipastikan untuk aplikasi ini.</div>
+            <div class="sensor-access">
+              <div class="sensor-access-title">AKSES JARINGAN SENSOR / WAVEFORM</div>
+              <a href="https://repogempa.bmkg.go.id/help" target="_blank" rel="noopener">BMKG Waveform Catalog <span>akses waveform tertentu memerlukan MoU ↗</span></a>
+              <a href="https://geofon.gfz.de/waveform/webservices/" target="_blank" rel="noopener">GFZ GEOFON FDSN <span>metadata &amp; raw time series untuk stasiun tersedia ↗</span></a>
+            </div>
+          </article>
+          <article class="panel stream-panel">
+            <div class="panel-heading">
+              <div><div class="section-kicker">PANTAUAN VISUAL & SEISMIK</div><h2>Kanal Badan Geologi</h2></div>
+              <span class="live-tag"><span class="pulse"></span> VIDEO RESMI</span>
+            </div>
+            <div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/hc3m__hH5PY" title="Gunung Merapi Activity Live Streaming - Badan Geologi" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+            <div class="stream-caption">Tampilan siaran/rekaman kanal Badan Geologi. Ketersediaan siaran langsung mengikuti kanal sumber.</div>
+          </article>
+        </section>
+
+        <section class="notice-panel">
+          <div class="notice-icon">!</div>
+          <div><strong>Penting — bukan sistem peringatan dini resmi</strong><p>Data katalog gempa bukan pembacaan getaran mentah dari sensor Merapi. Jangan gunakan aplikasi ini untuk menentukan evakuasi atau keselamatan. Ikuti BPPTKG, PVMBG, MAGMA Indonesia, BMKG, BPBD, dan arahan pemerintah setempat.</p></div>
+        </section>
+      </main>
+      <footer><span>MERAPI WATCH · Versi prototipe 1.0</span><span>*Interval 5 menit adalah target pemeriksaan aplikasi; sistem Android dan jaringan dapat menundanya.</span></footer>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
