@@ -2,8 +2,12 @@
 set -euo pipefail
 npm ci || npm install
 npm run build
-npx cap add android
-PKG_DIR=android/app/src/main/java/id/merapi/watch
+npx cap add android || npx cap sync android
+
+PKG_DIR="android/app/src/main/java/id/merapi/watch"
+rm -f "$PKG_DIR/MainActivity.java"
+cp android-native/MainActivity.kt "$PKG_DIR/MainActivity.kt"
+
 mkdir -p "$PKG_DIR"
 cp android-native/*.kt "$PKG_DIR/"
 python3 - <<'PY'
