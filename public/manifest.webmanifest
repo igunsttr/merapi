@@ -1,0 +1,10 @@
+{
+  "name": "Merapi Watch - Pemantauan Gempa dan Merapi",
+  "short_name": "Merapi Watch",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d171e",
+  "theme_color": "#101a22",
+  "description": "Dashboard pemantauan katalog gempa BMKG dan USGS serta tautan laporan resmi Merapi.",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
